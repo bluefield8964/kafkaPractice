@@ -1,0 +1,21 @@
+{
+  "connector.class": "io.debezium.connector.mysql.MySqlConnector",
+  "tasks.max": "1",
+  "database.hostname": "mysql",
+  "database.port": "3306",
+  "database.user": "cdc",
+  "database.password": "cdc-lab",
+  "database.server.id": "5402",
+  "topic.prefix": "mysql",
+  "database.include.list": "shop",
+  "table.include.list": "shop.orders",
+  "schema.history.internal.kafka.bootstrap.servers": "kafka:29092",
+  "schema.history.internal.kafka.topic": "commerce.history.raw",
+  "snapshot.mode": "initial",
+  "decimal.handling.mode": "string",
+  "include.schema.changes": "false",
+  "key.converter": "org.apache.kafka.connect.json.JsonConverter",
+  "key.converter.schemas.enable": "false",
+  "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+  "value.converter.schemas.enable": "false"
+}

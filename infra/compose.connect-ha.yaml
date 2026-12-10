@@ -1,0 +1,26 @@
+x-failover-entrypoint: &failover-entrypoint
+  - /bin/sh
+  - -ec
+  - |
+    sed "s/^rest.advertised.host.name=.*/rest.advertised.host.name=$${CONNECT_LAB_NAME}/" /opt/connect/worker.properties > /tmp/failover-worker.properties
+    printf '\nscheduled.rebalance.max.delay.ms=8000\noffset.flush.interval.ms=5000\n' >> /tmp/failover-worker.properties
+    exec /opt/kafka/bin/connect-distributed.sh /tmp/failover-worker.properties
+services:
+  connect:
+    entrypoint: *failover-entrypoint
+    environment:
+      CONNECT_LAB_NAME: connect
+  connect-peer:
+    image: kafka-commerce-connect:4.0.0-debezium-3.2.5
+    entrypoint: *failover-entrypoint
+    environment:
+      CONNECT_LAB_NAME: connect-peer
+    ports: ["127.0.0.1:${CONNECT_PEER_PORT:-18084}:8083"]
+    depends_on:
+      kafka: {condition: service_healthy}
+      mysql: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8083/connectors]
+      interval: 5s
+      timeout: 3s
+      retries: 24

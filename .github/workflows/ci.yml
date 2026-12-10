@@ -1,0 +1,102 @@
+name: Kafka Commerce Lab CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      live:
+        description: Run the full live integration suite
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Maven and Compose checks
+        shell: pwsh
+        run: ./scripts/test-all.ps1
+      - name: Schema Registry compatibility
+        shell: pwsh
+        run: |
+          docker compose -f infra/compose.yaml up -d --wait --wait-timeout 150 registry
+          if ($LASTEXITCODE -ne 0) { throw 'Schema Registry did not start' }
+          foreach ($format in 'AVRO', 'JSON', 'PROTOBUF') {
+            ./scripts/schema-evolution.ps1 -Format $format
+          }
+      - name: Registry diagnostics
+        if: failure()
+        run: docker compose -f infra/compose.yaml logs --no-color --tail 100
+      - name: Stop CI services
+        if: always()
+        run: docker compose -f infra/compose.yaml down --volumes
+
+  live:
+    if: github.event_name == 'workflow_dispatch' && inputs.live
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Start services
+        shell: pwsh
+        run: ./scripts/start-dev.ps1
+      - name: Run live integration suite
+        shell: bash
+        run: |
+          mvn -B -ntp -pl order-service -am package
+          java -jar order-service/target/order-service-1.0.0-SNAPSHOT.jar > order-service-ci.log 2>&1 &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          ready=false
+          for _ in {1..120}; do
+            if curl --silent --max-time 2 --output /dev/null http://127.0.0.1:18080/orders/00000000-0000-0000-0000-000000000000/status; then
+              ready=true
+              break
+            fi
+            if ! kill -0 "$app_pid" 2>/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          if [[ "$ready" == false ]]; then
+            echo "Order service did not start" >&2
+            exit 1
+          fi
+          pwsh -NoProfile -File scripts/test-all.ps1 -Live
+      - name: Verify CDC converters
+        shell: pwsh
+        run: |
+          foreach ($format in 'Avro', 'JsonSchema', 'Protobuf') {
+            ./scripts/verify-cdc-avro-converter.ps1 -Format $format
+          }
+      - name: Live diagnostics
+        if: failure()
+        run: |
+          if [[ -f order-service-ci.log ]]; then
+            tail -100 order-service-ci.log
+          fi
+          docker compose -f infra/compose.yaml logs --no-color --tail 100
+      - name: Stop CI services
+        if: always()
+        run: docker compose -f infra/compose.yaml down --volumes

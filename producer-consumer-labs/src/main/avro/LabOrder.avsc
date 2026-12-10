@@ -1,0 +1,9 @@
+{
+  "type": "record",
+  "namespace": "lab.commerce.kafka.avro",
+  "name": "LabOrder",
+  "fields": [
+    { "name": "id", "type": "string" },
+    { "name": "source", "type": "string", "default": "web" }
+  ]
+}

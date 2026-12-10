@@ -1,0 +1,21 @@
+{
+  "connector.class": "io.debezium.connector.mysql.MySqlConnector",
+  "tasks.max": "1",
+  "database.hostname": "mysql",
+  "database.port": "3306",
+  "database.user": "cdc",
+  "database.password": "cdc-lab",
+  "database.server.id": "5401",
+  "topic.prefix": "outbox_mysql",
+  "database.include.list": "shop",
+  "table.include.list": "shop.outbox",
+  "schema.history.internal.kafka.bootstrap.servers": "kafka:29092",
+  "schema.history.internal.kafka.topic": "commerce.history.outbox",
+  "snapshot.mode": "initial",
+  "include.schema.changes": "false",
+  "key.converter": "org.apache.kafka.connect.storage.StringConverter",
+  "value.converter": "org.apache.kafka.connect.storage.StringConverter",
+  "transforms": "outbox",
+  "transforms.outbox.type": "io.debezium.transforms.outbox.EventRouter",
+  "transforms.outbox.route.topic.replacement": "commerce.${routedByValue}.events"
+}

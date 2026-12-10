@@ -1,0 +1,72 @@
+name: kafka-commerce-lab
+services:
+  kafka:
+    image: apache/kafka:4.0.0
+    ports: ["127.0.0.1:${KAFKA_PORT:-19092}:19092"]
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://:29092,HOST://:19092,CONTROLLER://:29093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,HOST://localhost:${KAFKA_PORT:-19092}
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,HOST:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes: [kafka-data:/var/lib/kafka/data]
+    healthcheck:
+      test: [CMD, /opt/kafka/bin/kafka-topics.sh, --bootstrap-server, kafka:29092, --list]
+      interval: 10s
+      timeout: 8s
+      retries: 12
+  mysql:
+    image: mysql@sha256:c36050afdca850f23cef85703f84c7531a5ae155a11b5ee1c60acb09937c4084
+    ports: ["127.0.0.1:${MYSQL_PORT:-13306}:3306"]
+    command: [--server-id=223344, --log-bin=mysql-bin, --binlog-format=ROW, --binlog-row-image=FULL, --binlog-expire-logs-seconds=86400]
+    environment:
+      MYSQL_ROOT_PASSWORD: root-lab
+      MYSQL_DATABASE: shop
+      MYSQL_USER: commerce
+      MYSQL_PASSWORD: commerce-lab
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./mysql/01-shop.sql:/docker-entrypoint-initdb.d/01-shop.sql:ro
+    healthcheck:
+      test: [CMD, mysql, --protocol=TCP, -h127.0.0.1, -ucommerce, -pcommerce-lab, shop, -e, SELECT 1 FROM orders LIMIT 1]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  registry:
+    image: confluentinc/cp-schema-registry:8.0.4
+    ports: ["127.0.0.1:${REGISTRY_PORT:-18081}:8081"]
+    depends_on:
+      kafka: {condition: service_healthy}
+    environment:
+      SCHEMA_REGISTRY_HOST_NAME: registry
+      SCHEMA_REGISTRY_LISTENERS: http://0.0.0.0:8081
+      SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: PLAINTEXT://kafka:29092
+      SCHEMA_REGISTRY_KAFKASTORE_TOPIC_REPLICATION_FACTOR: 1
+    healthcheck:
+      test: [CMD, curl, -fsS, http://localhost:8081/subjects]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  connect:
+    image: kafka-commerce-connect:4.0.0-debezium-3.2.5
+    build: ./connect
+    ports: ["127.0.0.1:${CONNECT_PORT:-18083}:8083"]
+    depends_on:
+      kafka: {condition: service_healthy}
+      mysql: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8083/connectors]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+volumes:
+  kafka-data:
+  mysql-data:

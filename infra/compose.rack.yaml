@@ -1,0 +1,13 @@
+services:
+  broker1:
+    environment:
+      KAFKA_BROKER_RACK: rack-a
+      KAFKA_AUTO_LEADER_REBALANCE_ENABLE: "false"
+  broker2:
+    environment:
+      KAFKA_BROKER_RACK: rack-a
+      KAFKA_AUTO_LEADER_REBALANCE_ENABLE: "false"
+  broker3:
+    environment:
+      KAFKA_BROKER_RACK: rack-b
+      KAFKA_AUTO_LEADER_REBALANCE_ENABLE: "false"

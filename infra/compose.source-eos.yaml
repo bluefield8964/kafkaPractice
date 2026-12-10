@@ -1,0 +1,63 @@
+name: kafka-commerce-source-eos
+services:
+  kafka:
+    image: apache/kafka:4.1.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: CLIENT://:29092,CONTROLLER://:29093
+      KAFKA_ADVERTISED_LISTENERS: CLIENT://kafka:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CLIENT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: CLIENT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_NUM_PARTITIONS: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+    healthcheck:
+      test: [CMD, /opt/kafka/bin/kafka-topics.sh, --bootstrap-server, localhost:29092, --list]
+      interval: 5s
+      timeout: 5s
+      retries: 18
+  mysql:
+    image: mysql@sha256:c36050afdca850f23cef85703f84c7531a5ae155a11b5ee1c60acb09937c4084
+    command: [--server-id=337744, --log-bin=mysql-bin, --binlog-format=ROW, --binlog-row-image=FULL]
+    environment:
+      MYSQL_ROOT_PASSWORD: root-lab
+      MYSQL_DATABASE: shop
+      MYSQL_USER: commerce
+      MYSQL_PASSWORD: commerce-lab
+    volumes:
+      - ./mysql/01-shop.sql:/docker-entrypoint-initdb.d/01-shop.sql:ro
+    healthcheck:
+      test: [CMD, mysql, --protocol=TCP, -h127.0.0.1, -ucommerce, -pcommerce-lab, shop, -e, SELECT 1 FROM orders LIMIT 1]
+      interval: 5s
+      timeout: 5s
+      retries: 18
+  connect:
+    image: kafka-commerce-connect-eos:4.1.0-debezium-3.3.2
+    build:
+      context: ./connect
+      dockerfile: Dockerfile.source-eos
+    environment:
+      SOURCE_EOS_SUPPORT: "${SOURCE_EOS_SUPPORT:-enabled}"
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        sed "s/^exactly.once.source.support=.*/exactly.once.source.support=$${SOURCE_EOS_SUPPORT}/" /run/lab/worker.properties > /tmp/source-worker.properties
+        exec /opt/kafka/bin/connect-distributed.sh /tmp/source-worker.properties
+    volumes:
+      - ./connect/source-eos.properties:/run/lab/worker.properties:ro
+    ports: ["127.0.0.1:${SOURCE_EOS_PORT:-18085}:8083"]
+    depends_on:
+      kafka: {condition: service_healthy}
+      mysql: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8083/connectors]
+      interval: 5s
+      timeout: 3s
+      retries: 18

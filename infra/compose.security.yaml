@@ -1,0 +1,37 @@
+name: kafka-commerce-security
+services:
+  kafka:
+    image: apache/kafka:4.0.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: CLIENT://:29092,CONTROLLER://:29093
+      KAFKA_ADVERTISED_LISTENERS: CLIENT://kafka:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CLIENT:SASL_SSL,CONTROLLER:SASL_SSL
+      KAFKA_INTER_BROKER_LISTENER_NAME: CLIENT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
+      KAFKA_AUTHORIZER_CLASS_NAME: org.apache.kafka.metadata.authorizer.StandardAuthorizer
+      KAFKA_SUPER_USERS: "User:admin"
+      KAFKA_ALLOW_EVERYONE_IF_NO_ACL_FOUND: "false"
+      KAFKA_SASL_ENABLED_MECHANISMS: PLAIN
+      KAFKA_SASL_MECHANISM_INTER_BROKER_PROTOCOL: PLAIN
+      KAFKA_SASL_MECHANISM_CONTROLLER_PROTOCOL: PLAIN
+      KAFKA_LISTENER_NAME_CONTROLLER_PLAIN_SASL_JAAS_CONFIG: 'org.apache.kafka.common.security.plain.PlainLoginModule required username="admin" password="${LAB_SECURITY_ADMIN}" user_admin="${LAB_SECURITY_ADMIN}";'
+      KAFKA_LISTENER_NAME_CLIENT_PLAIN_SASL_JAAS_CONFIG: 'org.apache.kafka.common.security.plain.PlainLoginModule required username="admin" password="${LAB_SECURITY_ADMIN}" user_admin="${LAB_SECURITY_ADMIN}" user_worker="${LAB_SECURITY_WORKER}";'
+      KAFKA_SSL_KEYSTORE_LOCATION: /run/kafka-security/broker.p12
+      KAFKA_SSL_KEYSTORE_PASSWORD: "${LAB_SECURITY_STORE}"
+      KAFKA_SSL_KEYSTORE_TYPE: PKCS12
+      KAFKA_SSL_TRUSTSTORE_LOCATION: /run/kafka-security/trust.p12
+      KAFKA_SSL_TRUSTSTORE_PASSWORD: "${LAB_SECURITY_STORE}"
+      KAFKA_SSL_TRUSTSTORE_TYPE: PKCS12
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+    volumes:
+      - "${LAB_SECURITY_DIR}:/run/kafka-security:ro"
+    networks: [isolated]
+networks:
+  isolated:
+    internal: true

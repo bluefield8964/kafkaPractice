@@ -1,0 +1,5 @@
+services:
+  kafka:
+    ports: !override ["127.0.0.1:19097:19092"]
+    environment:
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,HOST://127.0.0.1:19096

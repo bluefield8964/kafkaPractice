@@ -1,0 +1,17 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>lab.commerce</groupId><artifactId>kafka-commerce-lab</artifactId><version>1.0.0-SNAPSHOT</version></parent>
+  <artifactId>producer-consumer-labs</artifactId>
+  <dependencies><dependency><groupId>org.apache.kafka</groupId><artifactId>kafka-clients</artifactId></dependency><dependency><groupId>com.mysql</groupId><artifactId>mysql-connector-j</artifactId><scope>runtime</scope></dependency><dependency><groupId>org.apache.avro</groupId><artifactId>avro</artifactId><version>1.11.4</version></dependency></dependencies>
+  <build><plugins>
+    <plugin>
+      <groupId>org.apache.avro</groupId>
+      <artifactId>avro-maven-plugin</artifactId>
+      <version>1.11.4</version>
+      <executions><execution><goals><goal>schema</goal></goals></execution></executions>
+    </plugin>
+    <plugin><groupId>org.codehaus.mojo</groupId><artifactId>exec-maven-plugin</artifactId><version>3.5.0</version>
+      <configuration><mainClass>lab.commerce.kafka.KafkaLab</mainClass></configuration>
+    </plugin>
+  </plugins></build>
+</project>

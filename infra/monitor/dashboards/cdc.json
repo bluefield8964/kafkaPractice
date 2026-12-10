@@ -1,0 +1,185 @@
+{
+  "uid": "cdc-health",
+  "title": "CDC Health",
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Source running",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cdc-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "cdc_source_running and on(instance,job) (time() - cdc_probe_timestamp_seconds <= 20)",
+          "instant": true
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Kafka lag",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cdc-prometheus"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "cdc_kafka_lag and on(instance,job) (time() - cdc_probe_timestamp_seconds <= 20)",
+          "instant": true
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Projection matches",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cdc-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "cdc_projection_matches and on(instance,job) (time() - cdc_probe_timestamp_seconds <= 20)",
+          "instant": true
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Projection overdue",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cdc-prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "cdc_projection_overdue and on(instance,job) (time() - cdc_probe_timestamp_seconds <= 20)",
+          "instant": true
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "type": "stat",
+      "datasource": {
+        "uid": "cdc-prometheus",
+        "type": "prometheus"
+      },
+      "gridPos": {
+        "y": 5,
+        "h": 5,
+        "w": 6,
+        "x": 0
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "title": "Projection missing seconds",
+      "id": 5,
+      "targets": [
+        {
+          "expr": "cdc_projection_missing_seconds and on(instance,job) (time() - cdc_probe_timestamp_seconds <= 20)",
+          "refId": "A",
+          "instant": true
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "gridPos": {
+        "w": 6,
+        "y": 5,
+        "x": 6,
+        "h": 5
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "title": "Probe age seconds",
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "time() - cdc_probe_timestamp_seconds",
+          "instant": true
+        }
+      ],
+      "datasource": {
+        "uid": "cdc-prometheus",
+        "type": "prometheus"
+      }
+    }
+  ]
+}

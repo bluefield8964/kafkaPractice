@@ -1,0 +1,9 @@
+groups:
+  - name: cdc
+    rules:
+      - alert: CdcProbeStale
+        expr: absent(cdc_probe_timestamp_seconds) or (time() - cdc_probe_timestamp_seconds > 20)
+      - alert: CdcSourceStopped
+        expr: cdc_source_running == 0
+      - alert: CdcProjectionOverdue
+        expr: cdc_projection_overdue == 1

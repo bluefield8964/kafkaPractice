@@ -1,0 +1,89 @@
+name: kafka-commerce-isr
+x-common: &common
+  image: apache/kafka:4.0.0
+x-environment: &environment
+  KAFKA_CONTROLLER_QUORUM_VOTERS: 101@controller1:29093,102@controller2:29093,103@controller3:29093
+  KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+  KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+  KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+  KAFKA_LOG_DIRS: /var/lib/kafka/data
+x-controller: &controller
+  <<: *common
+x-broker: &broker
+  <<: *common
+  healthcheck:
+    test: [CMD, /opt/kafka/bin/kafka-topics.sh, --bootstrap-server, localhost:29092, --list]
+    interval: 8s
+    timeout: 6s
+    retries: 15
+services:
+  controller1:
+    <<: *controller
+    environment:
+      <<: *environment
+      KAFKA_NODE_ID: 101
+      KAFKA_PROCESS_ROLES: controller
+      KAFKA_LISTENERS: CONTROLLER://:29093
+    volumes: [controller1-data:/var/lib/kafka/data]
+  controller2:
+    <<: *controller
+    environment:
+      <<: *environment
+      KAFKA_NODE_ID: 102
+      KAFKA_PROCESS_ROLES: controller
+      KAFKA_LISTENERS: CONTROLLER://:29093
+    volumes: [controller2-data:/var/lib/kafka/data]
+  controller3:
+    <<: *controller
+    environment:
+      <<: *environment
+      KAFKA_NODE_ID: 103
+      KAFKA_PROCESS_ROLES: controller
+      KAFKA_LISTENERS: CONTROLLER://:29093
+    volumes: [controller3-data:/var/lib/kafka/data]
+  broker1:
+    <<: *broker
+    environment:
+      <<: *environment
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker
+      KAFKA_LISTENERS: INTERNAL://:29092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://broker1:29092
+      KAFKA_MIN_INSYNC_REPLICAS: 2
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_UNCLEAN_LEADER_ELECTION_ENABLE: "false"
+    volumes: [broker1-data:/var/lib/kafka/data]
+  broker2:
+    <<: *broker
+    environment:
+      <<: *environment
+      KAFKA_NODE_ID: 2
+      KAFKA_PROCESS_ROLES: broker
+      KAFKA_LISTENERS: INTERNAL://:29092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://broker2:29092
+      KAFKA_MIN_INSYNC_REPLICAS: 2
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_UNCLEAN_LEADER_ELECTION_ENABLE: "false"
+    volumes: [broker2-data:/var/lib/kafka/data]
+  broker3:
+    <<: *broker
+    environment:
+      <<: *environment
+      KAFKA_NODE_ID: 3
+      KAFKA_PROCESS_ROLES: broker
+      KAFKA_LISTENERS: INTERNAL://:29092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://broker3:29092
+      KAFKA_MIN_INSYNC_REPLICAS: 2
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_UNCLEAN_LEADER_ELECTION_ENABLE: "false"
+    volumes: [broker3-data:/var/lib/kafka/data]
+volumes:
+  controller1-data:
+  controller2-data:
+  controller3-data:
+  broker1-data:
+  broker2-data:
+  broker3-data:

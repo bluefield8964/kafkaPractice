@@ -1,0 +1,45 @@
+name: kafka-commerce-mirror
+x-env: &broker-env
+  KAFKA_NODE_ID: 1
+  KAFKA_PROCESS_ROLES: broker,controller
+  KAFKA_LISTENERS: INTERNAL://:29092,CONTROLLER://:29093
+  KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+  KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+  KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+  KAFKA_LOG_DIRS: /var/lib/kafka/data
+  KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+  KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+x-broker: &broker
+  image: apache/kafka:4.0.0
+  healthcheck:
+    test: [CMD, /opt/kafka/bin/kafka-topics.sh, --bootstrap-server, localhost:29092, --list]
+    interval: 5s
+    timeout: 5s
+    retries: 18
+services:
+  source:
+    <<: *broker
+    environment:
+      <<: *broker-env
+      CLUSTER_ID: MDEyMzQ1Njc4OWFiY2RlZg
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://source:29092
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@source:29093
+    volumes: [source-data:/var/lib/kafka/data]
+  target:
+    <<: *broker
+    environment:
+      <<: *broker-env
+      CLUSTER_ID: ZmVkY2JhOTg3NjU0MzIxMA
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://target:29092
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@target:29093
+    volumes: [target-data:/var/lib/kafka/data]
+  mirror:
+    image: apache/kafka:4.0.0
+    entrypoint: [/opt/kafka/bin/connect-mirror-maker.sh, /run/lab/mirror.properties]
+    volumes: [./connect/mirror.properties:/run/lab/mirror.properties:ro]
+    depends_on:
+      source: {condition: service_healthy}
+      target: {condition: service_healthy}
+volumes:
+  source-data:
+  target-data:
